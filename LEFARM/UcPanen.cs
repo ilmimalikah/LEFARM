@@ -341,9 +341,16 @@ namespace LEFARM
                     cmbKolam.SelectedValue = data["id_kolam"];
                 }
 
-                dtpTanggalPanen.Value = Convert.ToDateTime(
-                    baris.Cells["colTanggalPanen"].Value
-                );
+                object nilaiTanggal = baris.Cells["colTanggalPanen"].Value;
+
+                if (nilaiTanggal is DateOnly tanggalSaja)
+                {
+                    dtpTanggalPanen.Value = tanggalSaja.ToDateTime(TimeOnly.MinValue);
+                }
+                else
+                {
+                    dtpTanggalPanen.Value = Convert.ToDateTime(nilaiTanggal);
+                }
 
                 txtBeratKg.Text = Convert.ToDecimal(
                     baris.Cells["colBeratKg"].Value
