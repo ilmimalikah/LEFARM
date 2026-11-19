@@ -1,4 +1,8 @@
-﻿namespace LEFARM
+﻿using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace LEFARM
 {
     public partial class UcLaporan : UserControl
     {
@@ -29,21 +33,15 @@
             lblNominalPemasukan = new Label();
             lblJudulPemasukan = new Label();
             panel1 = new Panel();
-            lblJudulPengeluaran = new Label();
             lblNominalPengeluaran = new Label();
+            lblJudulPengeluaran = new Label();
             panelLabaRugi = new Panel();
-            lblJudulLabaRugi = new Label();
             lblNominalLabaRugi = new Label();
-            dgvLaporan = new DataGridView();
-            colTanggal = new DataGridViewTextBoxColumn();
-            colJenis = new DataGridViewTextBoxColumn();
-            colKeterangan = new DataGridViewTextBoxColumn();
-            colJumlah = new DataGridViewTextBoxColumn();
+            lblJudulLabaRugi = new Label();
 
             panelPemasukan.SuspendLayout();
             panel1.SuspendLayout();
             panelLabaRugi.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)dgvLaporan).BeginInit();
             SuspendLayout();
 
             lblBulan.AutoSize = true;
@@ -136,19 +134,19 @@
             panel1.Size = new Size(288, 77);
             panel1.TabIndex = 8;
 
-            lblJudulPengeluaran.AutoSize = true;
-            lblJudulPengeluaran.Location = new Point(14, 9);
-            lblJudulPengeluaran.Name = "lblJudulPengeluaran";
-            lblJudulPengeluaran.Size = new Size(158, 22);
-            lblJudulPengeluaran.TabIndex = 9;
-            lblJudulPengeluaran.Text = "Total Pengeluaran";
-
             lblNominalPengeluaran.AutoSize = true;
             lblNominalPengeluaran.Location = new Point(14, 41);
             lblNominalPengeluaran.Name = "lblNominalPengeluaran";
             lblNominalPengeluaran.Size = new Size(48, 22);
             lblNominalPengeluaran.TabIndex = 10;
             lblNominalPengeluaran.Text = "Rp 0";
+
+            lblJudulPengeluaran.AutoSize = true;
+            lblJudulPengeluaran.Location = new Point(14, 9);
+            lblJudulPengeluaran.Name = "lblJudulPengeluaran";
+            lblJudulPengeluaran.Size = new Size(158, 22);
+            lblJudulPengeluaran.TabIndex = 9;
+            lblJudulPengeluaran.Text = "Total Pengeluaran";
 
             panelLabaRugi.Controls.Add(lblNominalLabaRugi);
             panelLabaRugi.Controls.Add(lblJudulLabaRugi);
@@ -157,13 +155,6 @@
             panelLabaRugi.Size = new Size(259, 76);
             panelLabaRugi.TabIndex = 9;
 
-            lblJudulLabaRugi.AutoSize = true;
-            lblJudulLabaRugi.Location = new Point(14, 8);
-            lblJudulLabaRugi.Name = "lblJudulLabaRugi";
-            lblJudulLabaRugi.Size = new Size(102, 22);
-            lblJudulLabaRugi.TabIndex = 0;
-            lblJudulLabaRugi.Text = "Laba / Rugi";
-
             lblNominalLabaRugi.AutoSize = true;
             lblNominalLabaRugi.Location = new Point(14, 37);
             lblNominalLabaRugi.Name = "lblNominalLabaRugi";
@@ -171,46 +162,17 @@
             lblNominalLabaRugi.TabIndex = 1;
             lblNominalLabaRugi.Text = "Rp 0";
 
-            dgvLaporan.AllowUserToAddRows = false;
-            dgvLaporan.AllowUserToDeleteRows = false;
-            dgvLaporan.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dgvLaporan.BackgroundColor = SystemColors.ButtonFace;
-            dgvLaporan.ColumnHeadersHeight = 34;
-            dgvLaporan.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgvLaporan.Columns.AddRange(new DataGridViewColumn[] {
-                colTanggal, colJenis, colKeterangan, colJumlah
-            });
-            dgvLaporan.EnableHeadersVisualStyles = false;
-            dgvLaporan.Location = new Point(38, 219);
-            dgvLaporan.Name = "dgvLaporan";
-            dgvLaporan.RowHeadersVisible = false;
-            dgvLaporan.RowHeadersWidth = 62;
-            dgvLaporan.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvLaporan.MultiSelect = false;
-            dgvLaporan.Size = new Size(898, 164);
-            dgvLaporan.TabIndex = 10;
-
-            colTanggal.HeaderText = "Tanggal";
-            colTanggal.MinimumWidth = 8;
-            colTanggal.Name = "colTanggal";
-
-            colJenis.HeaderText = "Jenis";
-            colJenis.MinimumWidth = 8;
-            colJenis.Name = "colJenis";
-
-            colKeterangan.HeaderText = "Keterangan";
-            colKeterangan.MinimumWidth = 8;
-            colKeterangan.Name = "colKeterangan";
-
-            colJumlah.HeaderText = "Jumlah (Rp)";
-            colJumlah.MinimumWidth = 8;
-            colJumlah.Name = "colJumlah";
+            lblJudulLabaRugi.AutoSize = true;
+            lblJudulLabaRugi.Location = new Point(14, 8);
+            lblJudulLabaRugi.Name = "lblJudulLabaRugi";
+            lblJudulLabaRugi.Size = new Size(102, 22);
+            lblJudulLabaRugi.TabIndex = 0;
+            lblJudulLabaRugi.Text = "Laba / Rugi";
 
             AutoScaleDimensions = new SizeF(10F, 22F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.White;
             BorderStyle = BorderStyle.FixedSingle;
-            Controls.Add(dgvLaporan);
             Controls.Add(panelLabaRugi);
             Controls.Add(panel1);
             Controls.Add(panelPemasukan);
@@ -231,7 +193,6 @@
             panel1.PerformLayout();
             panelLabaRugi.ResumeLayout(false);
             panelLabaRugi.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)dgvLaporan).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -254,10 +215,5 @@
         private Panel panelLabaRugi;
         private Label lblNominalLabaRugi;
         private Label lblJudulLabaRugi;
-        private DataGridView dgvLaporan;
-        private DataGridViewTextBoxColumn colTanggal;
-        private DataGridViewTextBoxColumn colJenis;
-        private DataGridViewTextBoxColumn colKeterangan;
-        private DataGridViewTextBoxColumn colJumlah;
     }
 }

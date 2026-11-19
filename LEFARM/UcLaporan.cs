@@ -13,29 +13,23 @@ namespace LEFARM
     public partial class UcLaporan : UserControl
     {
         private PrintDocument dokumenCetak = new PrintDocument();
-        private int barisCetak = 0;
-
         private decimal totalPemasukan = 0;
         private decimal totalPengeluaran = 0;
+        private decimal totalLabaRugi = 0;
+        private bool laporanSudahDitampilkan = false;
 
         public UcLaporan()
         {
             InitializeComponent();
 
-            this.Load += UcLaporan_Load;
-
+            Load += UcLaporan_Load;
             btnTampilkan.Click += btnTampilkan_Click;
             btnCetak.Click += btnCetak_Click;
             btnEksporExcel.Click += btnEksporExcel_Click;
-
             dokumenCetak.PrintPage += dokumenCetak_PrintPage;
         }
 
         private void lblJudulPemasukan_Click(object? sender, EventArgs e)
-        {
-        }
-
-        private void lblNominalPemasukan_Click(object? sender, EventArgs e)
         {
         }
 
@@ -46,10 +40,10 @@ namespace LEFARM
                 AturBulan();
                 AturKolam();
 
-                dgvLaporan.Rows.Clear();
-
                 totalPemasukan = 0;
                 totalPengeluaran = 0;
+                totalLabaRugi = 0;
+                laporanSudahDitampilkan = false;
 
                 lblNominalPemasukan.Text = FormatRupiah(0);
                 lblNominalPengeluaran.Text = FormatRupiah(0);
@@ -72,8 +66,8 @@ namespace LEFARM
 
             for (int i = 1; i <= 12; i++)
             {
-                string namaBulan =
-                    CultureInfo.GetCultureInfo("id-ID")
+                string namaBulan = CultureInfo
+                    .GetCultureInfo("id-ID")
                     .DateTimeFormat.GetMonthName(i);
 
                 cmbBulan.Items.Add(
@@ -107,7 +101,7 @@ namespace LEFARM
                 cmbKolam.Items.Add(new PilihanKolam
                 {
                     Id = Convert.ToInt32(row["id_kolam"]),
-                    Nama = row["nama_kolam"].ToString() ?? ""
+                    Nama = row["nama_kolam"]?.ToString() ?? ""
                 });
             }
 
@@ -122,8 +116,7 @@ namespace LEFARM
 
         private void TampilkanLaporan()
         {
-            if (cmbBulan.SelectedIndex < 0 ||
-                cmbKolam.SelectedItem == null)
+            if (cmbBulan.SelectedIndex < 0 || cmbKolam.SelectedItem == null)
             {
                 MessageBox.Show("Silakan pilih bulan dan kolam.");
                 return;
@@ -131,20 +124,23 @@ namespace LEFARM
 
             int bulan = cmbBulan.SelectedIndex + 1;
             int tahun = DateTime.Now.Year;
-
-            int idKolam =
-                ((PilihanKolam)cmbKolam.SelectedItem).Id;
+            int idKolam = ((PilihanKolam)cmbKolam.SelectedItem).Id;
 
             try
             {
                 HitungTotalPemasukan(bulan, tahun, idKolam);
                 HitungTotalPengeluaran(bulan, tahun, idKolam);
-                HitungLabaRugi();
 
-                TampilkanDataGridView(bulan, tahun, idKolam);
+                totalLabaRugi = totalPemasukan - totalPengeluaran;
+
+                lblNominalLabaRugi.Text = FormatRupiah(totalLabaRugi);
+
+                laporanSudahDitampilkan = true;
             }
             catch (Exception ex)
             {
+                laporanSudahDitampilkan = false;
+
                 MessageBox.Show(
                     "Gagal menampilkan laporan: " + ex.Message,
                     "Kesalahan",
@@ -186,8 +182,7 @@ namespace LEFARM
                     cmd.Parameters.AddWithValue("@tahun", tahun);
                     cmd.Parameters.AddWithValue("@kolam", idKolam);
 
-                    totalPemasukan =
-                        Convert.ToDecimal(cmd.ExecuteScalar());
+                    totalPemasukan = Convert.ToDecimal(cmd.ExecuteScalar());
                 }
             }
 
@@ -213,18 +208,11 @@ namespace LEFARM
                     cmd.Parameters.AddWithValue("@tahun", tahun);
                     cmd.Parameters.AddWithValue("@kolam", idKolam);
 
-                    totalPengeluaran =
-                        Convert.ToDecimal(cmd.ExecuteScalar());
+                    totalPengeluaran = Convert.ToDecimal(cmd.ExecuteScalar());
                 }
             }
 
             lblNominalPengeluaran.Text = FormatRupiah(totalPengeluaran);
-        }
-
-        private void HitungLabaRugi()
-        {
-            decimal hasil = totalPemasukan - totalPengeluaran;
-            lblNominalLabaRugi.Text = FormatRupiah(hasil);
         }
 
         private string FormatRupiah(decimal angka)
@@ -235,84 +223,29 @@ namespace LEFARM
             );
         }
 
-        private void TampilkanDataGridView(int bulan, int tahun, int idKolam)
+        private string NamaBulanTerpilih()
         {
-            string sql = @"
-                SELECT
-                    tanggal AS tanggal_transaksi,
-                    'Pemasukan' AS jenis,
-                    COALESCE(keterangan, '-') AS keterangan,
-                    jumlah
-                FROM pemasukan
-                WHERE EXTRACT(MONTH FROM tanggal) = @bulan
-                AND EXTRACT(YEAR FROM tanggal) = @tahun
-                AND (@kolam = 0 OR id_kolam = @kolam)
+            if (cmbBulan.SelectedItem == null)
+                return "";
 
-                UNION ALL
+            return cmbBulan.SelectedItem.ToString() ?? "";
+        }
 
-                SELECT
-                    tanggal_panen AS tanggal_transaksi,
-                    'Panen' AS jenis,
-                    'Hasil panen ' || berat_kg || ' kg' AS keterangan,
-                    total_harga AS jumlah
-                FROM panen
-                WHERE EXTRACT(MONTH FROM tanggal_panen) = @bulan
-                AND EXTRACT(YEAR FROM tanggal_panen) = @tahun
-                AND (@kolam = 0 OR id_kolam = @kolam)
+        private string NamaKolamTerpilih()
+        {
+            if (cmbKolam.SelectedItem == null)
+                return "";
 
-                UNION ALL
-
-                SELECT
-                    tanggal AS tanggal_transaksi,
-                    'Pengeluaran' AS jenis,
-                    COALESCE(kategori, '-') || ' - ' ||
-                    COALESCE(keterangan, '-') AS keterangan,
-                    jumlah
-                FROM pengeluaran
-                WHERE EXTRACT(MONTH FROM tanggal) = @bulan
-                AND EXTRACT(YEAR FROM tanggal) = @tahun
-                AND (@kolam = 0 OR id_kolam = @kolam)
-
-                ORDER BY tanggal_transaksi";
-
-            dgvLaporan.Rows.Clear();
-
-            using (NpgsqlConnection conn = Koneksi.BuatKoneksi())
-            {
-                conn.Open();
-
-                using (NpgsqlCommand cmd = new NpgsqlCommand(sql, conn))
-                {
-                    cmd.Parameters.AddWithValue("@bulan", bulan);
-                    cmd.Parameters.AddWithValue("@tahun", tahun);
-                    cmd.Parameters.AddWithValue("@kolam", idKolam);
-
-                    using (NpgsqlDataReader reader = cmd.ExecuteReader())
-                    {
-                        while (reader.Read())
-                        {
-                            dgvLaporan.Rows.Add(
-                                Convert.ToDateTime(reader["tanggal_transaksi"])
-                                    .ToString("dd/MM/yyyy"),
-                                reader["jenis"].ToString(),
-                                reader["keterangan"].ToString(),
-                                FormatRupiah(Convert.ToDecimal(reader["jumlah"]))
-                            );
-                        }
-                    }
-                }
-            }
+            return ((PilihanKolam)cmbKolam.SelectedItem).Nama;
         }
 
         private void btnCetak_Click(object? sender, EventArgs e)
         {
-            if (dgvLaporan.Rows.Count == 0)
+            if (!laporanSudahDitampilkan)
             {
-                MessageBox.Show("Belum ada data laporan untuk dicetak.");
+                MessageBox.Show("Silakan tampilkan laporan terlebih dahulu.");
                 return;
             }
-
-            barisCetak = 0;
 
             using (PrintPreviewDialog preview = new PrintPreviewDialog())
             {
@@ -326,86 +259,124 @@ namespace LEFARM
         {
             Graphics g = e.Graphics;
 
-            using (Font fontJudul = new Font("Arial", 14, FontStyle.Bold))
-            using (Font fontIsi = new Font("Arial", 9))
+            using (Font fontJudul = new Font("Arial", 16, FontStyle.Bold))
+            using (Font fontSubjudul = new Font("Arial", 11, FontStyle.Bold))
+            using (Font fontIsi = new Font("Arial", 11, FontStyle.Regular))
             {
-                float posisiY = 40;
+                float posisiY = 60;
+                float posisiX = 60;
 
-                if (barisCetak == 0)
-                {
-                    g.DrawString(
-                        "LAPORAN KEUANGAN LEFARM",
-                        fontJudul,
-                        Brushes.Black,
-                        40,
-                        posisiY
-                    );
+                g.DrawString(
+                    "LAPORAN KEUANGAN LEFARM",
+                    fontJudul,
+                    Brushes.Black,
+                    posisiX,
+                    posisiY
+                );
 
-                    posisiY += 35;
+                posisiY += 45;
 
-                    g.DrawString(
-                        "Total Pemasukan: " + lblNominalPemasukan.Text,
-                        fontIsi,
-                        Brushes.Black,
-                        40,
-                        posisiY
-                    );
+                g.DrawString(
+                    "Periode: " + NamaBulanTerpilih() + " " + DateTime.Now.Year,
+                    fontIsi,
+                    Brushes.Black,
+                    posisiX,
+                    posisiY
+                );
 
-                    posisiY += 20;
+                posisiY += 25;
 
-                    g.DrawString(
-                        "Total Pengeluaran: " + lblNominalPengeluaran.Text,
-                        fontIsi,
-                        Brushes.Black,
-                        40,
-                        posisiY
-                    );
+                g.DrawString(
+                    "Kolam: " + NamaKolamTerpilih(),
+                    fontIsi,
+                    Brushes.Black,
+                    posisiX,
+                    posisiY
+                );
 
-                    posisiY += 20;
+                posisiY += 45;
 
-                    g.DrawString(
-                        "Laba / Rugi: " + lblNominalLabaRugi.Text,
-                        fontIsi,
-                        Brushes.Black,
-                        40,
-                        posisiY
-                    );
+                g.DrawString(
+                    "RINGKASAN KEUANGAN",
+                    fontSubjudul,
+                    Brushes.Black,
+                    posisiX,
+                    posisiY
+                );
 
-                    posisiY += 35;
-                }
+                posisiY += 35;
 
-                while (barisCetak < dgvLaporan.Rows.Count)
-                {
-                    DataGridViewRow row = dgvLaporan.Rows[barisCetak];
+                g.DrawString(
+                    "Total Pemasukan",
+                    fontIsi,
+                    Brushes.Black,
+                    posisiX,
+                    posisiY
+                );
 
-                    string isi =
-                        row.Cells[0].Value + " | " +
-                        row.Cells[1].Value + " | " +
-                        row.Cells[2].Value + " | " +
-                        row.Cells[3].Value;
+                g.DrawString(
+                    FormatRupiah(totalPemasukan),
+                    fontIsi,
+                    Brushes.Black,
+                    posisiX + 220,
+                    posisiY
+                );
 
-                    g.DrawString(isi, fontIsi, Brushes.Black, 40, posisiY);
+                posisiY += 30;
 
-                    posisiY += 22;
-                    barisCetak++;
+                g.DrawString(
+                    "Total Pengeluaran",
+                    fontIsi,
+                    Brushes.Black,
+                    posisiX,
+                    posisiY
+                );
 
-                    if (posisiY > e.MarginBounds.Bottom)
-                    {
-                        e.HasMorePages = true;
-                        return;
-                    }
-                }
+                g.DrawString(
+                    FormatRupiah(totalPengeluaran),
+                    fontIsi,
+                    Brushes.Black,
+                    posisiX + 220,
+                    posisiY
+                );
+
+                posisiY += 30;
+
+                g.DrawString(
+                    "Laba / Rugi",
+                    fontSubjudul,
+                    Brushes.Black,
+                    posisiX,
+                    posisiY
+                );
+
+                g.DrawString(
+                    FormatRupiah(totalLabaRugi),
+                    fontSubjudul,
+                    Brushes.Black,
+                    posisiX + 220,
+                    posisiY
+                );
+
+                posisiY += 60;
+
+                g.DrawString(
+                    "Dicetak pada: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"),
+                    fontIsi,
+                    Brushes.Black,
+                    posisiX,
+                    posisiY
+                );
             }
 
-            barisCetak = 0;
             e.HasMorePages = false;
         }
 
         private void btnEksporExcel_Click(object? sender, EventArgs e)
         {
-            if (dgvLaporan.Rows.Count == 0)
+            if (!laporanSudahDitampilkan)
             {
-                MessageBox.Show("Belum ada data untuk diekspor.");
+                MessageBox.Show("Silakan tampilkan laporan terlebih dahulu.");
                 return;
             }
 
@@ -418,20 +389,14 @@ namespace LEFARM
                 {
                     StringBuilder isi = new StringBuilder();
 
-                    isi.AppendLine("Tanggal,Jenis,Keterangan,Jumlah (Rp)");
-
-                    foreach (DataGridViewRow row in dgvLaporan.Rows)
-                    {
-                        if (row.IsNewRow)
-                            continue;
-
-                        isi.AppendLine(
-                            CSV(row.Cells[0].Value) + "," +
-                            CSV(row.Cells[1].Value) + "," +
-                            CSV(row.Cells[2].Value) + "," +
-                            CSV(row.Cells[3].Value)
-                        );
-                    }
+                    isi.AppendLine("LAPORAN KEUANGAN LEFARM");
+                    isi.AppendLine("Periode," + CSV(NamaBulanTerpilih() + " " + DateTime.Now.Year));
+                    isi.AppendLine("Kolam," + CSV(NamaKolamTerpilih()));
+                    isi.AppendLine();
+                    isi.AppendLine("Keterangan,Nominal");
+                    isi.AppendLine("Total Pemasukan," + CSV(totalPemasukan));
+                    isi.AppendLine("Total Pengeluaran," + CSV(totalPengeluaran));
+                    isi.AppendLine("Laba / Rugi," + CSV(totalLabaRugi));
 
                     File.WriteAllText(
                         simpan.FileName,
