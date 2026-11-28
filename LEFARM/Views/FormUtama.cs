@@ -1,9 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Text;
 using System.Windows.Forms;
 
 namespace LEFARM
@@ -14,7 +9,6 @@ namespace LEFARM
         {
             InitializeComponent();
 
-            // Menghubungkan tombol dengan method di bawah
             this.Load += FormUtama_Load;
             btnBeranda.Click += btnBeranda_Click;
             btnDataKolam.Click += btnDataKolam_Click;
@@ -28,13 +22,17 @@ namespace LEFARM
             btnPengurasan.Click += btnPengurasan_Click;
             btnPakan.Click += btnPakan_Click;
         }
+
         private void TampilkanHalaman(UserControl halaman, string judul)
         {
             pnlIsi.Controls.Clear();
+
             halaman.Dock = DockStyle.Fill;
             pnlIsi.Controls.Add(halaman);
+
             this.Text = "LEFARM - " + judul;
         }
+
         private void SembunyikanSubMenu()
         {
             pnlSubKeuangan.Visible = false;
@@ -63,64 +61,85 @@ namespace LEFARM
         {
             SembunyikanSubMenu();
             pnlSubKeuangan.Visible = true;
-            TampilkanHalaman(new UcPemasukan(), "Keuangan - Pemasukan");
+
+            TampilkanHalaman(
+                new UcPemasukan(),
+                "Keuangan - Pemasukan"
+            );
         }
 
         private void btnJadwal_Click(object sender, EventArgs e)
         {
             SembunyikanSubMenu();
             pnlSubJadwal.Visible = true;
-            TampilkanHalaman(new UcJadwalPengurasan(), "Jadwal Pengurasan");
+
+            TampilkanHalaman(
+                new UcJadwalPengurasan(),
+                "Jadwal Pengurasan"
+            );
         }
 
         private void btnKeluar_Click(object sender, EventArgs e)
         {
-            DialogResult jawab = MessageBox.Show("Yakin ingin keluar?", "Keluar", MessageBoxButtons.YesNo);
+            DialogResult jawab = MessageBox.Show(
+                "Yakin ingin keluar dari LEFARM?",
+                "Konfirmasi Keluar",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
+
             if (jawab == DialogResult.Yes)
             {
-                this.Hide();
-                FormLogin login = new FormLogin();
-                if (login.ShowDialog() == DialogResult.OK)
-                {
-                    SembunyikanSubMenu();
-                    TampilkanHalaman(new UcBeranda(), "Beranda");
-                    this.Show();
-                }
-                else
-                {
-                    this.Close();
-                }
+                this.Close();
             }
         }
 
         private void btnPemasukan_Click(object sender, EventArgs e)
         {
-            TampilkanHalaman(new UcPemasukan(), "Keuangan - Pemasukan");
+            TampilkanHalaman(
+                new UcPemasukan(),
+                "Keuangan - Pemasukan"
+            );
         }
 
         private void btnPengeluaran_Click(object sender, EventArgs e)
         {
-            TampilkanHalaman(new UcPengeluaran(), "Keuangan - Pengeluaran");
+            TampilkanHalaman(
+                new UcPengeluaran(),
+                "Keuangan - Pengeluaran"
+            );
         }
 
         private void btnPanen_Click(object sender, EventArgs e)
         {
-            TampilkanHalaman(new UcPanen(), "Keuangan - Panen");
+            TampilkanHalaman(
+                new UcPanen(),
+                "Keuangan - Panen"
+            );
         }
 
         private void btnLaporan_Click(object sender, EventArgs e)
         {
-            TampilkanHalaman(new UcLaporan(), "Keuangan - Laporan");
+            TampilkanHalaman(
+                new UcLaporan(),
+                "Keuangan - Laporan"
+            );
         }
 
         private void btnPengurasan_Click(object sender, EventArgs e)
         {
-            TampilkanHalaman(new UcJadwalPengurasan(), "Jadwal Pengurasan");
+            TampilkanHalaman(
+                new UcJadwalPengurasan(),
+                "Jadwal Pengurasan"
+            );
         }
 
         private void btnPakan_Click(object sender, EventArgs e)
         {
-            TampilkanHalaman(new UcJadwalPakan(), "Jadwal Pakan");
+            TampilkanHalaman(
+                new UcJadwalPakan(),
+                "Jadwal Pakan"
+            );
         }
     }
 }

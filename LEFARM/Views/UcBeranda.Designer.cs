@@ -171,9 +171,10 @@
             label2.Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
             label2.Location = new Point(20, 120);
             label2.Name = "label2";
-            label2.Size = new Size(247, 20);
+            label2.Size = new Size(224, 20);
             label2.TabIndex = 5;
-            label2.Text = "Jadwal Belum Selesai (5 Terdekat)";
+            label2.Text = "Jadwal Belum Selesai (Hari Ini)";
+            label2.Click += label2_Click;
             // 
             // dgvJadwal
             // 

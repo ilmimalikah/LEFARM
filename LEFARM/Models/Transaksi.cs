@@ -1,6 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿
+using System;
 
 namespace LEFARM.Model
 {
@@ -26,7 +25,7 @@ namespace LEFARM.Model
         public string Keterangan
         {
             get { return keterangan; }
-            set { keterangan = value; }
+            set { keterangan = value?.Trim() ?? ""; }
         }
 
         public decimal Jumlah
@@ -35,14 +34,14 @@ namespace LEFARM.Model
             set
             {
                 if (value < 0)
-                {
-                    throw new ArgumentException("Jumlahnya tidak boleh negatif");
-                }
+                    throw new ArgumentException("Jumlah tidak boleh negatif.");
+
                 jumlah = value;
             }
         }
 
         public abstract decimal HitungNilai();
+
         public abstract string AmbilJenis();
     }
 }

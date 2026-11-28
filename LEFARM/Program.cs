@@ -1,5 +1,6 @@
 using System;
 using System.Windows.Forms;
+using LEFARM.Database;
 
 namespace LEFARM
 {
@@ -12,14 +13,13 @@ namespace LEFARM
 
             if (!Koneksi.TesKoneksi())
             {
+                MessageBox.Show(
+                    "Koneksi database gagal. Aplikasi tidak dapat dijalankan."
+                );
                 return;
             }
 
-            FormLogin login = new FormLogin();
-            if (login.ShowDialog() == DialogResult.OK)
-            {
-                Application.Run(new FormUtama());
-            }
+            Application.Run(new FormUtama());
         }
     }
 }

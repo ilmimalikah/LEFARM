@@ -52,10 +52,9 @@
             cmbKolam.Name = "cmbKolam";
             cmbKolam.Size = new Size(138, 28);
             cmbKolam.TabIndex = 0;
-            // 
             // dtpTanggal
-            // 
-            dtpTanggal.CustomFormat = "11/11/2026";
+            dtpTanggal.Format = DateTimePickerFormat.Custom;
+            dtpTanggal.CustomFormat = "dd-MM-yyyy";
             dtpTanggal.Location = new Point(157, 58);
             dtpTanggal.Margin = new Padding(3, 4, 3, 4);
             dtpTanggal.Name = "dtpTanggal";

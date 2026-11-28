@@ -1,10 +1,7 @@
-﻿using Npgsql;
-using System;
-using System.Collections.Generic;
-using System.Data;
-using System.Text;
+﻿using System.Data;
+using Npgsql;
 
-namespace LEFARM
+namespace LEFARM.Database
 {
     public class Koneksi
     {
@@ -16,17 +13,34 @@ namespace LEFARM
             return new NpgsqlConnection(alamat);
         }
 
-        public static DataTable AmbilData(string sql)
+
+        public static DataTable AmbilData(
+            string sql,
+            params NpgsqlParameter[] parameter)
         {
-            DataTable tabel = new DataTable();
+            DataTable dt = new DataTable();
+
             using (NpgsqlConnection conn = BuatKoneksi())
             {
                 conn.Open();
-                NpgsqlDataAdapter adapter = new NpgsqlDataAdapter(sql, conn);
-                adapter.Fill(tabel);
+
+                using (NpgsqlCommand cmd = new NpgsqlCommand(sql, conn))
+                {
+                    if (parameter != null)
+                    {
+                        cmd.Parameters.AddRange(parameter);
+                    }
+
+                    using (NpgsqlDataAdapter adapter = new NpgsqlDataAdapter(cmd))
+                    {
+                        adapter.Fill(dt);
+                    }
+                }
             }
-            return tabel;
+
+            return dt;
         }
+
 
         public static void Jalankan(string sql, params NpgsqlParameter[] parameter)
         {

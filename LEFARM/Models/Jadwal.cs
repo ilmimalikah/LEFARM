@@ -1,6 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace LEFARM.Model
 {
@@ -34,15 +32,19 @@ namespace LEFARM.Model
             get { return status; }
             set
             {
-                if (value != "Belum" && value != "Selesai")
+                if (value != "Belum" &&
+                    value != "Proses" &&
+                    value != "Selesai")
                 {
-                    throw new ArgumentException("Status harus Belum atau Selesai");
+                    throw new ArgumentException("Status jadwal tidak valid.");
                 }
+
                 status = value;
             }
         }
 
         public abstract string AmbilJenis();
+
         public abstract string Ringkasan();
     }
 }

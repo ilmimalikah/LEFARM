@@ -1,10 +1,9 @@
-﻿
-using System;
+﻿using System;
 using System.Data;
 using System.Globalization;
 using System.Windows.Forms;
-using Npgsql;
 using LEFARM.Model;
+using LEFARM.Controllers;
 
 namespace LEFARM
 {
@@ -12,9 +11,15 @@ namespace LEFARM
     {
         private int idPemasukan = 0;
 
+        private readonly PemasukanController pemasukanController;
+        private readonly KolamController kolamController;
+
         public UcPemasukan()
         {
             InitializeComponent();
+
+            pemasukanController = new PemasukanController();
+            kolamController = new KolamController();
 
             btnTambah.Click += (s, e) => TambahData();
             btnUbah.Click += (s, e) => UbahData();
@@ -37,9 +42,7 @@ namespace LEFARM
         {
             try
             {
-                string sql = "SELECT id_kolam, nama_kolam FROM kolam ORDER BY id_kolam";
-
-                DataTable tabel = Koneksi.AmbilData(sql);
+                DataTable tabel = kolamController.AmbilSemuaKolam();
 
                 cmbKolam.DataSource = tabel;
                 cmbKolam.DisplayMember = "nama_kolam";
@@ -48,7 +51,8 @@ namespace LEFARM
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Gagal memuat data kolam: " + ex.Message);
+                MessageBox.Show(
+                    "Gagal memuat data kolam: " + ex.Message);
             }
         }
 
@@ -56,39 +60,33 @@ namespace LEFARM
         {
             try
             {
-                string sql = @"
-                    SELECT
-                        p.id_pemasukan AS ""ID"",
-                        p.id_kolam,
-                        k.nama_kolam AS ""Kolam"",
-                        p.tanggal AS ""Tanggal"",
-                        p.keterangan AS ""Keterangan"",
-                        p.jumlah AS ""Jumlah (Rp)""
-                    FROM pemasukan p
-                    INNER JOIN kolam k
-                        ON p.id_kolam = k.id_kolam
-                    ORDER BY p.id_pemasukan";
-
-                DataTable tabel = Koneksi.AmbilData(sql);
+                DataTable tabel = pemasukanController.AmbilSemuaPemasukan();
 
                 dgvPemasukan.DataSource = tabel;
 
-                if (dgvPemasukan.Columns.Contains("id_kolam"))
-                    dgvPemasukan.Columns["id_kolam"].Visible = false;
+                dgvPemasukan.Columns["id_pemasukan"].HeaderText = "ID";
+                dgvPemasukan.Columns["id_kolam"].Visible = false;
+                dgvPemasukan.Columns["nama_kolam"].HeaderText = "Kolam";
+                dgvPemasukan.Columns["tanggal"].HeaderText = "Tanggal";
+                dgvPemasukan.Columns["keterangan"].HeaderText = "Keterangan";
+                dgvPemasukan.Columns["jumlah"].HeaderText = "Jumlah (Rp)";
 
-                dgvPemasukan.Columns["Tanggal"]
+                dgvPemasukan.Columns["tanggal"]
                     .DefaultCellStyle.Format = "dd/MM/yyyy";
 
-                dgvPemasukan.Columns["Jumlah (Rp)"]
+                dgvPemasukan.Columns["jumlah"]
                     .DefaultCellStyle.Format = "N0";
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Gagal menampilkan data: " + ex.Message);
+                MessageBox.Show(
+                    "Gagal menampilkan data: " + ex.Message);
             }
         }
 
-        private bool ValidasiInput(out int idKolam, out decimal jumlah)
+        private bool ValidasiInput(
+            out int idKolam,
+            out decimal jumlah)
         {
             idKolam = 0;
             jumlah = 0;
@@ -100,7 +98,8 @@ namespace LEFARM
                     cmbKolam.SelectedValue.ToString(),
                     out idKolam))
             {
-                MessageBox.Show("Silakan pilih kolam terlebih dahulu.");
+                MessageBox.Show(
+                    "Silakan pilih kolam terlebih dahulu.");
                 return false;
             }
 
@@ -117,12 +116,27 @@ namespace LEFARM
                 CultureInfo.GetCultureInfo("id-ID"),
                 out jumlah) || jumlah <= 0)
             {
-                MessageBox.Show("Jumlah pemasukan tidak valid.");
+                MessageBox.Show(
+                    "Jumlah pemasukan tidak valid.");
                 txtJumlah.Focus();
                 return false;
             }
 
             return true;
+        }
+
+        private Pemasukan BuatPemasukanDariForm(
+            int idKolam,
+            decimal jumlah)
+        {
+            Pemasukan pemasukan = new Pemasukan(
+                idKolam,
+                dtpTanggal.Value.Date,
+                txtKeterangan.Text.Trim(),
+                jumlah
+            );
+
+            return pemasukan;
         }
 
         private void TambahData()
@@ -132,29 +146,17 @@ namespace LEFARM
 
             try
             {
-                Transaksi transaksi = new Pemasukan(
-                    idKolam,
-                    dtpTanggal.Value.Date,
-                    txtKeterangan.Text.Trim(),
-                    jumlah
-                );
+                Pemasukan pemasukan =
+                    BuatPemasukanDariForm(idKolam, jumlah);
 
-                string sql = @"
-                    INSERT INTO pemasukan
-                    (id_kolam, tanggal, keterangan, jumlah)
-                    VALUES
-                    (@id_kolam, @tanggal, @keterangan, @jumlah)";
+                // Polymorphism melalui class Transaksi
+                Transaksi transaksi = pemasukan;
 
-                Koneksi.Jalankan(
-                    sql,
-                    new NpgsqlParameter("@id_kolam", transaksi.IdKolam),
-                    new NpgsqlParameter("@tanggal", transaksi.Tanggal),
-                    new NpgsqlParameter("@keterangan", transaksi.Keterangan),
-                    new NpgsqlParameter("@jumlah", transaksi.HitungNilai())
-                );
+                pemasukanController.TambahPemasukan(pemasukan);
 
                 MessageBox.Show(
-                    transaksi.AmbilJenis() + " berhasil ditambahkan."
+                    transaksi.AmbilJenis() +
+                    " berhasil ditambahkan."
                 );
 
                 TampilkanData();
@@ -162,7 +164,8 @@ namespace LEFARM
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Gagal menambahkan data: " + ex.Message);
+                MessageBox.Show(
+                    "Gagal menambahkan data: " + ex.Message);
             }
         }
 
@@ -170,7 +173,8 @@ namespace LEFARM
         {
             if (idPemasukan == 0)
             {
-                MessageBox.Show("Pilih data yang ingin diubah.");
+                MessageBox.Show(
+                    "Pilih data yang ingin diubah.");
                 return;
             }
 
@@ -179,32 +183,19 @@ namespace LEFARM
 
             try
             {
-                Transaksi transaksi = new Pemasukan(
-                    idKolam,
-                    dtpTanggal.Value.Date,
-                    txtKeterangan.Text.Trim(),
-                    jumlah
-                );
+                Pemasukan pemasukan =
+                    BuatPemasukanDariForm(idKolam, jumlah);
 
-                string sql = @"
-                    UPDATE pemasukan
-                    SET id_kolam = @id_kolam,
-                        tanggal = @tanggal,
-                        keterangan = @keterangan,
-                        jumlah = @jumlah
-                    WHERE id_pemasukan = @id";
+                Transaksi transaksi = pemasukan;
 
-                Koneksi.Jalankan(
-                    sql,
-                    new NpgsqlParameter("@id_kolam", transaksi.IdKolam),
-                    new NpgsqlParameter("@tanggal", transaksi.Tanggal),
-                    new NpgsqlParameter("@keterangan", transaksi.Keterangan),
-                    new NpgsqlParameter("@jumlah", transaksi.HitungNilai()),
-                    new NpgsqlParameter("@id", idPemasukan)
+                pemasukanController.UbahPemasukan(
+                    idPemasukan,
+                    pemasukan
                 );
 
                 MessageBox.Show(
-                    transaksi.AmbilJenis() + " berhasil diubah."
+                    transaksi.AmbilJenis() +
+                    " berhasil diubah."
                 );
 
                 TampilkanData();
@@ -212,7 +203,8 @@ namespace LEFARM
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Gagal mengubah data: " + ex.Message);
+                MessageBox.Show(
+                    "Gagal mengubah data: " + ex.Message);
             }
         }
 
@@ -220,7 +212,8 @@ namespace LEFARM
         {
             if (idPemasukan == 0)
             {
-                MessageBox.Show("Pilih data yang ingin dihapus.");
+                MessageBox.Show(
+                    "Pilih data yang ingin dihapus.");
                 return;
             }
 
@@ -236,23 +229,18 @@ namespace LEFARM
 
             try
             {
-                string sql = @"
-                    DELETE FROM pemasukan
-                    WHERE id_pemasukan = @id";
+                pemasukanController.HapusPemasukan(idPemasukan);
 
-                Koneksi.Jalankan(
-                    sql,
-                    new NpgsqlParameter("@id", idPemasukan)
-                );
-
-                MessageBox.Show("Data pemasukan berhasil dihapus.");
+                MessageBox.Show(
+                    "Data pemasukan berhasil dihapus.");
 
                 TampilkanData();
                 BersihkanForm();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Gagal menghapus data: " + ex.Message);
+                MessageBox.Show(
+                    "Gagal menghapus data: " + ex.Message);
             }
         }
 
@@ -265,19 +253,20 @@ namespace LEFARM
 
             DataGridViewRow baris = dgvPemasukan.Rows[e.RowIndex];
 
-            idPemasukan = Convert.ToInt32(baris.Cells["ID"].Value);
+            idPemasukan = Convert.ToInt32(
+                baris.Cells["id_pemasukan"].Value);
 
-            cmbKolam.SelectedValue =
-                Convert.ToInt32(baris.Cells["id_kolam"].Value);
+            cmbKolam.SelectedValue = Convert.ToInt32(
+                baris.Cells["id_kolam"].Value);
 
-            dtpTanggal.Value =
-                Convert.ToDateTime(baris.Cells["Tanggal"].Value);
+            dtpTanggal.Value = Convert.ToDateTime(
+                baris.Cells["tanggal"].Value);
 
-            txtKeterangan.Text =
-                baris.Cells["Keterangan"].Value.ToString();
+            txtKeterangan.Text = Convert.ToString(
+                baris.Cells["keterangan"].Value);
 
-            txtJumlah.Text =
-                Convert.ToDecimal(baris.Cells["Jumlah (Rp)"].Value)
+            txtJumlah.Text = Convert.ToDecimal(
+                baris.Cells["jumlah"].Value)
                 .ToString("N2", CultureInfo.GetCultureInfo("id-ID"));
         }
 
@@ -287,6 +276,7 @@ namespace LEFARM
 
             cmbKolam.SelectedIndex = -1;
             dtpTanggal.Value = DateTime.Today;
+
             txtKeterangan.Clear();
             txtJumlah.Clear();
 

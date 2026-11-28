@@ -1,12 +1,10 @@
-﻿
-using System;
+﻿using System;
 
 namespace LEFARM.Model
 {
-    public class Pengeluaran : Transaksi
+    public class Pemasukan : Transaksi
     {
-        public Pengeluaran(int idKolam, DateTime tanggal,
-                           string keterangan, decimal jumlah)
+        public Pemasukan(int idKolam, DateTime tanggal, string keterangan, decimal jumlah)
         {
             IdKolam = idKolam;
             Tanggal = tanggal;
@@ -21,7 +19,7 @@ namespace LEFARM.Model
 
         public override string AmbilJenis()
         {
-            return "Pengeluaran";
+            return "Pemasukan";
         }
     }
 }
