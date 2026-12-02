@@ -245,6 +245,7 @@ namespace LEFARM
             }
         }
 
+
         private void dataGridView1_CellClick(
             object sender,
             DataGridViewCellEventArgs e)
@@ -260,28 +261,47 @@ namespace LEFARM
 
             object idKolam = row.Cells["id_kolam"].Value;
 
-            if (idKolam != null)
+            if (idKolam != null && idKolam != DBNull.Value)
                 cbKolam.SelectedValue = Convert.ToInt32(idKolam);
 
-            if (row.Cells["tanggal"].Value != null)
+            object tanggalValue = row.Cells["tanggal"].Value;
+
+            if (tanggalValue != null && tanggalValue != DBNull.Value)
             {
-                dtpTanggal.Value = Convert.ToDateTime(
-                    row.Cells["tanggal"].Value);
+                if (tanggalValue is DateOnly tanggal)
+                {
+                    dtpTanggal.Value = tanggal.ToDateTime(
+                        TimeOnly.MinValue);
+                }
+                else
+                {
+                    dtpTanggal.Value = Convert.ToDateTime(tanggalValue);
+                }
             }
+
 
             object jamValue = row.Cells["jam"].Value;
 
-            if (jamValue != null &&
-                TimeSpan.TryParse(
-                    jamValue.ToString(),
-                    out TimeSpan jam))
+            if (jamValue != null && jamValue != DBNull.Value)
             {
-                txtJam.Text = jam.ToString(@"hh\:mm");
+                if (jamValue is TimeOnly jam)
+                {
+                    txtJam.Text = jam.ToString("HH:mm");
+                }
+                else if (jamValue is TimeSpan jamSpan)
+                {
+                    txtJam.Text = jamSpan.ToString(@"hh\:mm");
+                }
+                else
+                {
+                    txtJam.Text = jamValue.ToString();
+                }
             }
             else
             {
                 txtJam.Clear();
             }
+
 
             cbMetode.Text =
                 row.Cells["keterangan"].Value?.ToString() ?? "";
@@ -289,6 +309,7 @@ namespace LEFARM
             cbStatus.Text =
                 row.Cells["status"].Value?.ToString() ?? "";
         }
+
 
         private void btnBersihkan_Click(object sender, EventArgs e)
         {

@@ -259,8 +259,16 @@ namespace LEFARM
             cmbKolam.SelectedValue = Convert.ToInt32(
                 baris.Cells["id_kolam"].Value);
 
-            dtpTanggal.Value = Convert.ToDateTime(
-                baris.Cells["tanggal"].Value);
+            object nilaiTanggal = dgvPemasukan.Rows[e.RowIndex]
+            .Cells["tanggal"].Value;
+            if (nilaiTanggal is DateOnly tanggal)
+            {
+                dtpTanggal.Value = tanggal.ToDateTime(TimeOnly.MinValue);
+            }
+            else
+            {
+                dtpTanggal.Value = Convert.ToDateTime(nilaiTanggal);
+            }
 
             txtKeterangan.Text = Convert.ToString(
                 baris.Cells["keterangan"].Value);
